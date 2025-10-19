@@ -14,15 +14,25 @@ Route::get('/', function () {
 
 // 🔐 Auth Routes
 Route::middleware('guest')->group(function () {
+    // Login Routes
     Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
     Route::post('/login', [LoginController::class, 'login']);
+    
+    // Registration Routes
     Route::get('/register', [RegisterController::class, 'showRegisterForm'])->name('register');
     Route::post('/register', [RegisterController::class, 'register']);
 });
 
-Route::post('/logout', [LoginController::class, 'logout'])
-    ->middleware('auth')
-    ->name('logout');
+// Protected routes
+Route::middleware('auth')->group(function () {
+    // Logout Route
+    Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
+    
+    // Dashboard Route
+    Route::get('/dashboard', function () {
+        return view('dashboard');
+    })->name('dashboard');
+});
 
 // 🛍️ Product Routes
 Route::middleware('auth')->group(function () {

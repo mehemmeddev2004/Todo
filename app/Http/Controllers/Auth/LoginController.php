@@ -33,34 +33,20 @@ class LoginController extends BaseController
 
     public function login(Request $request)
     {
-        // 1️⃣ Validation
-        $request->validate([
-            'email' => 'required|email',
-            'password' => 'required|min:6',
+        $credentials = $request->validate([
+            'email' => ['required', 'email'],
+            'password' => ['required'],
         ]);
 
-        // 2️⃣ Authentication
-        $user = User::where('email', $request->email)->first();
-        if (! $user || ! Hash::check($request->password, $user->password)) {
-            // Əgər user yoxdursa və ya password səhvdirsə
-            return response()->json(['error' => 'Username or password is wrong'], 404);
+        if (auth()->attempt($credentials, $request->boolean('remember'))) {
+            $request->session()->regenerate();
+
+            return redirect()->intended('/dashboard');
         }
 
-        // 3️⃣ Token yarat (JWT)
-        try {
-            $token = JWTAuth::fromUser($user);
-        } catch (Exception $e) {
-            return response()->json(['error' => 'Could not create token'], 500);
-        }
-
-        // 4️⃣ Password-u gizlət
-        unset($user->password);
-
-        // 5️⃣ Response qaytar
-        return response()->json([
-            'token' => $token,
-            'user' => $user,
-        ]);
+        return back()->withErrors([
+            'email' => 'The provided credentials do not match our records.',
+        ])->onlyInput('email');
     }
 
     /**
@@ -68,14 +54,12 @@ class LoginController extends BaseController
      *
      * @return \Illuminate\Http\JsonResponse
      */
-    public function logout()
+    public function logout(Request $request)
     {
-        try {
-            auth()->logout();
-            return response()->json(['message' => 'Successfully logged out']);
-        } catch (\Exception $e) {
-            return response()->json(['error' => 'Could not log out'], 500);
-        }
+        auth()->logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+        return redirect('/');
     }
 
     /**
